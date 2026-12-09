@@ -1,0 +1,49 @@
+{
+  "name": "tetraforge",
+  "version": "0.4.1",
+  "description": "Agent skill and MCP config installer for TetraForge: reverse engineering with OllyDbg, IDA, Ghidra and REA, plus OEP and DllMain discovery for packed binaries.",
+  "bin": {
+    "tetraforge": "bin/cli.js"
+  },
+  "files": [
+    "bin",
+    "skills",
+    "README.md"
+  ],
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "reverse-engineering",
+    "ollydbg",
+    "ida",
+    "ghidra",
+    "unpacking",
+    "dllmain",
+    "oep",
+    "vmprotect",
+    "agent-skill",
+    "claude",
+    "opencode"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stephwolf0/tetraforge.git"
+  },
+  "homepage": "https://github.com/stephwolf0/tetraforge",
+  "bugs": {
+    "url": "https://github.com/stephwolf0/tetraforge/issues"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "os": [
+    "win32",
+    "linux",
+    "darwin"
+  ],
+  "scripts": {
+    "sync": "node sync-skill.js",
+    "test": "node bin/cli.js doctor"
+  }
+}

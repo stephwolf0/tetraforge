@@ -42,6 +42,12 @@ python -m pip install tetraforge.whl
 tetraforge --transport stdio
 ```
 
+The agent skill installs with npm, no Python needed:
+
+```bash
+npx tetraforge skill
+```
+
 From source, if you want the plugin tree too:
 
 ```powershell
@@ -320,6 +326,22 @@ installation.
 up OllyDbg with the native plugin, IDA MCP and Ghidra MCP, how to route through
 REA, then identify, unpack, find the entry point, correlate and report. Drop it
 into a skills directory and the agent picks the right tool instead of guessing.
+
+Install it with npm:
+
+```bash
+npx tetraforge skill
+```
+
+That writes the skill into `~/.config/opencode/skills/tetraforge/` and
+`~/.claude/skills/tetraforge/` when those hosts are present. Use
+`--project` for `./.claude/skills`, `--dir <path>` for anywhere else.
+
+```bash
+npx tetraforge mcp       # print the MCP client configuration
+npx tetraforge doctor    # check python, the server and the skill
+```
+
 
 ## License
 
