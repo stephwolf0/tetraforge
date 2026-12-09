@@ -1,0 +1,20 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json",
+  "name": "io.github.stephwolf0/tetraforge",
+  "description": "MCP server for reverse engineering on Windows: find the OEP of a packed executable, find DllMain in a packed DLL, plan VMProtect unpacking from the PE header, and decompile the same function with OllyDbg, IDA, Ghidra and REA.",
+  "version": "0.4.1",
+  "repository": {
+    "url": "https://github.com/stephwolf0/tetraforge",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "tetraforge",
+      "version": "0.4.1",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

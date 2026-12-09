@@ -16,16 +16,17 @@ def build_pe(
     entry_section: int = 0,
     payloads: tuple[bytes, ...] | None = None,
     tls_callbacks_rva: int = 0,
+    pe64: bool = False,
 ) -> None:
-    """Write a minimal but structurally valid PE32 image."""
+    """Write a minimal but structurally valid PE32 or PE32+ image."""
     section_count = len(section_names)
     pe_offset = 0x40
-    optional_size = 224
+    optional_size = 240 if pe64 else 224
     section_table = pe_offset + 24 + optional_size
     headers_size = section_table + section_count * 40
     headers_size = (headers_size + 0x1FF) & ~0x1FF
 
-    image_base = 0x400000
+    image_base = 0x140000000 if pe64 else 0x400000
     raw_pointer = headers_size
     sections = []
     body = bytearray()
@@ -43,15 +44,18 @@ def build_pe(
     blob[0:2] = b"MZ"
     struct.pack_into("<I", blob, 0x3C, pe_offset)
     blob[pe_offset : pe_offset + 4] = b"PE\x00\x00"
-    struct.pack_into("<HHIIIHH", blob, pe_offset + 4, 0x14C, section_count, 0, 0, 0,
-                     optional_size, characteristics)
+    struct.pack_into("<HHIIIHH", blob, pe_offset + 4, 0x8664 if pe64 else 0x14C,
+                     section_count, 0, 0, 0, optional_size, characteristics)
 
     optional = pe_offset + 24
-    struct.pack_into("<H", blob, optional, 0x10B)
+    struct.pack_into("<H", blob, optional, 0x20B if pe64 else 0x10B)
     struct.pack_into("<I", blob, optional + 16, entry_rva)
-    struct.pack_into("<I", blob, optional + 28, image_base)
+    if pe64:
+        struct.pack_into("<Q", blob, optional + 24, image_base)
+    else:
+        struct.pack_into("<I", blob, optional + 28, image_base)
     struct.pack_into("<H", blob, optional + 68, 3)
-    directories = optional + 96
+    directories = optional + (112 if pe64 else 96)
 
     for index, (name, virtual_address, virtual_size, raw, raw_size) in enumerate(sections):
         base = section_table + index * 40
@@ -79,6 +83,19 @@ def test_inspect_reports_sections_and_entry(tmp_path: Path) -> None:
     assert report["entry_va"] == "0x00401000"
     assert [section["name"] for section in report["sections"]] == [".text", ".data"]
     assert report["likely_packed"] is False
+
+
+def test_pe32_plus_image_base_is_read_from_the_wide_field(tmp_path: Path) -> None:
+    # PE32+ drops BaseOfData, so ImageBase moves from +28 (4 bytes) to +24 (8 bytes).
+    # Reading +28 on a PE32+ image yields SectionAlignment/FileAlignment instead.
+    target = tmp_path / "sample64.exe"
+    build_pe(target, pe64=True)
+
+    report = inspect_pe(target)
+
+    assert report["is_64bit"] is True
+    assert report["image_base"] == "0x0000000140000000"
+    assert report["entry_va"] == "0x0000000140001000"
 
 
 def test_dll_flag_is_reported(tmp_path: Path) -> None:

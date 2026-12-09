@@ -287,7 +287,11 @@ def inspect_pe(path: str | Path) -> dict[str, Any]:
 
     entry_rva_offset = optional_offset + 16
     (entry_rva,) = struct.unpack_from("<I", blob, entry_rva_offset)
-    (image_base,) = struct.unpack_from("<I" if not is_64 else "<Q", blob, optional_offset + 28)
+    # PE32+ moves ImageBase from +28 to +24 because BaseOfData is removed and the
+    # field widens to 64 bits. Reading +28 on a PE32+ image returns SectionAlignment
+    # and FileAlignment packed together, which corrupts every reported VA.
+    image_base_offset = optional_offset + (24 if is_64 else 28)
+    (image_base,) = struct.unpack_from("<Q" if is_64 else "<I", blob, image_base_offset)
     (subsystem,) = struct.unpack_from("<H", blob, optional_offset + 68)
     (dll_characteristics,) = struct.unpack_from("<H", blob, optional_offset + 70)
     directories_offset = optional_offset + (96 if not is_64 else 112)

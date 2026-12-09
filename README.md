@@ -15,11 +15,15 @@ live debugging, static decompilation and packer analysis behind a single MCP sur
   <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT">
 </p>
 
-TetraForge is one MCP server that puts a live OllyDbg 1.10 session, IDA Pro,
-Ghidra and a REA analysis engine on the same bench. Ask for a function once and
-get the debugger's view, the decompiler's view and a second opinion side by
-side. Unpack executables and DLLs with a bounded stub scanner instead of a
-manual scroll through a `POPAD` hunt.
+<p align="center">
+  <img src="docs/demo.svg" width="920" alt="TetraForge pe_inspect output for kernel32.dll">
+</p>
+
+TetraForge is an **MCP server for reverse engineering on Windows**. It finds the
+**original entry point (OEP)** of a packed executable, finds **DllMain** inside a
+packed DLL, plans **VMProtect 3.x** unpacking from the PE header, and routes
+decompilation to **OllyDbg, IDA Pro, Ghidra or REA** so the same function comes
+back from every engine at once.
 
 - **Live debugging** through a native OllyDbg plugin over a local named pipe
 - **Static analysis** routed to IDA, Ghidra or REA, whichever is reachable
@@ -28,7 +32,46 @@ manual scroll through a `POPAD` hunt.
 - **PE inspection** with sections, entropy, imports and packer heuristics
 - **Cross-engine correlation** so one address is decompiled by every backend
 
-Current release: **0.4.0** · Native plugin: **2.8** · Bridge protocol: **2**
+## Install
+
+Python 3.10+ on Windows. The wheel is attached to every release:
+
+```powershell
+curl.exe -L -o tetraforge.whl https://github.com/stephwolf0/tetraforge/releases/latest/download/tetraforge-0.4.1-py3-none-any.whl
+python -m pip install tetraforge.whl
+tetraforge --transport stdio
+```
+
+From source, if you want the plugin tree too:
+
+```powershell
+git clone https://github.com/stephwolf0/tetraforge
+cd tetraforge
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e .
+tetraforge --transport stdio
+```
+
+## Wire it into your MCP client
+
+```json
+{
+  "mcpServers": {
+    "tetraforge": {
+      "command": "tetraforge",
+      "args": ["--transport", "stdio"]
+    }
+  }
+}
+```
+
+That is the whole setup for static work. `pe_inspect`, `pe_unpack_plan`,
+`olly_find_entry` and `olly_find_dllmain` need nothing else running. The
+backends are optional and each one degrades independently.
+
+
+Current release: **0.4.1** · Native plugin: **2.8** · Bridge protocol: **2**
 
 The repository is source-first. Compiled DLLs, SDK files, caches, samples and
 machine-specific paths are intentionally excluded.
@@ -64,27 +107,16 @@ Tool names are namespaced by intent, not by backend. `olly_*` is the live
 debugger. `rev_*` routes across the static engines. `pe_*` is file-level
 inspection that needs no session at all.
 
-## Install
+## Entry points
+
+`tetraforge` is the primary command. The older names still work:
 
 ```powershell
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -e .
-```
-
-Run the server:
-
-```powershell
-tetraforge --transport stdio
-```
-
-The older entry points still work:
-
-```powershell
+ollyforge --transport stdio
 ollydbg-mcp --transport stdio
 python .\server.py --transport stdio
 ```
+
 
 ## Backends
 

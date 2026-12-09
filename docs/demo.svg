@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="452" viewBox="0 0 920 452" role="img" aria-label="TetraForge pe_inspect output for kernel32.dll">
+  <defs>
+    <style>
+      .mono { font-family: ui-monospace, "SFMono-Regular", "DejaVu Sans Mono", Menlo, Consolas, monospace; font-size: 14px; }
+      .dim { fill: #8b949e; }
+      .fg { fill: #c9d1d9; }
+      .accent { fill: #f0883e; }
+      .green { fill: #3fb950; }
+      .head { fill: #6e7681; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="920" height="452" rx="12" fill="#0d1117"/>
+  <rect x="0.5" y="0.5" width="919" height="451" rx="12" fill="none" stroke="#30363d"/>
+
+  <rect x="0" y="0" width="920" height="36" rx="12" fill="#161b22"/>
+  <rect x="0" y="24" width="920" height="12" fill="#161b22"/>
+  <circle cx="24" cy="18" r="5" fill="#f85149"/>
+  <circle cx="42" cy="18" r="5" fill="#d29922"/>
+  <circle cx="60" cy="18" r="5" fill="#3fb950"/>
+  <text class="mono head" x="460" y="23" text-anchor="middle">tetraforge — stdio — C:\Windows\System32\kernel32.dll</text>
+
+  <text class="mono dim" x="28" y="68">$</text>
+  <text class="mono accent" x="46" y="68">uvx tetraforge --transport stdio</text>
+
+  <text class="mono green" x="28" y="110">› pe_inspect</text>
+  <text class="mono fg" x="130" y="110">(</text>
+  <text class="mono accent" x="140" y="110">"C:\Windows\System32\kernel32.dll"</text>
+  <text class="mono fg" x="374" y="110">)</text>
+
+  <text class="mono fg" x="28" y="140">is_64bit</text>
+  <text class="mono green" x="150" y="140">true</text>
+  <text class="mono fg" x="220" y="140">is_dll</text>
+  <text class="mono green" x="300" y="140">true</text>
+  <text class="mono fg" x="370" y="140">likely_packed</text>
+  <text class="mono fg" x="500" y="140">false</text>
+
+  <text class="mono fg" x="28" y="176">entry_va</text>
+  <text class="mono accent" x="150" y="176">0x0000000180017410</text>
+  <text class="mono dim" x="360" y="176">.text</text>
+  <text class="mono fg" x="450" y="176">overlay</text>
+  <text class="mono fg" x="540" y="176">16,744 bytes</text>
+
+  <line x1="28" y1="198" x2="892" y2="198" stroke="#21262d"/>
+
+  <text class="mono head" x="28" y="222">section</text>
+  <text class="mono head" x="160" y="222">vaddr</text>
+  <text class="mono head" x="320" y="222">vsize</text>
+  <text class="mono head" x="450" y="222">entropy</text>
+
+  <text class="mono accent" x="28" y="246">.text</text>
+  <text class="mono fg" x="160" y="246">0x00001000</text>
+  <text class="mono fg" x="320" y="246">524,315</text>
+  <text class="mono green" x="450" y="246">6.30</text>
+
+  <text class="mono fg" x="28" y="268">.rdata</text>
+  <text class="mono fg" x="160" y="268">0x00082000</text>
+  <text class="mono fg" x="320" y="268">213,486</text>
+  <text class="mono fg" x="450" y="268">5.67</text>
+
+  <text class="mono fg" x="28" y="290">.data</text>
+  <text class="mono fg" x="160" y="290">0x000B7000</text>
+  <text class="mono fg" x="320" y="290">5,340</text>
+  <text class="mono fg" x="450" y="290">2.94</text>
+
+  <text class="mono fg" x="28" y="312">.pdata</text>
+  <text class="mono fg" x="160" y="312">0x000B9000</text>
+  <text class="mono fg" x="320" y="312">22,248</text>
+  <text class="mono fg" x="450" y="312">5.86</text>
+
+  <text class="mono fg" x="28" y="334">.rsrc</text>
+  <text class="mono fg" x="160" y="334">0x000C0000</text>
+  <text class="mono fg" x="320" y="334">1,312</text>
+  <text class="mono fg" x="450" y="334">2.98</text>
+
+  <line x1="28" y1="356" x2="892" y2="356" stroke="#21262d"/>
+
+  <text class="mono head" x="28" y="380">hint</text>
+  <text class="mono accent" x="100" y="380">entry-placement</text>
+  <text class="mono fg" x="270" y="380">entry point sits in the final executable section</text>
+  <text class="mono dim" x="700" y="380">medium</text>
+
+  <text class="mono head" x="28" y="404">imports</text>
+  <text class="mono fg" x="270" y="404">96 modules · high-entropy sections: none</text>
+
+  <text class="mono dim" x="28" y="434">54 tools · ollydbg · ida · ghidra · rea</text>
+</svg>
