@@ -15,6 +15,7 @@ def build_pe(
     section_names: tuple[str, ...] = (".text", ".data"),
     entry_section: int = 0,
     payloads: tuple[bytes, ...] | None = None,
+    tls_callbacks_rva: int = 0,
 ) -> None:
     """Write a minimal but structurally valid PE32 image."""
     section_count = len(section_names)
@@ -60,6 +61,8 @@ def build_pe(
         struct.pack_into("<I", blob, base + 36, 0x60000020)
 
     blob[directories : directories + 8] = b"\x00" * 8
+    if tls_callbacks_rva:
+        struct.pack_into("<I", blob, directories + 9 * 8, tls_callbacks_rva)
     blob += body
     path.write_bytes(bytes(blob))
 
@@ -119,3 +122,55 @@ def test_rejects_non_pe_files(tmp_path: Path) -> None:
 def test_rejects_missing_file(tmp_path: Path) -> None:
     with pytest.raises(Exception, match="cannot stat"):
         inspect_pe(tmp_path / "absent.exe")
+
+
+def test_vmprotect_section_trio_is_reported_as_a_family(tmp_path: Path) -> None:
+    target = tmp_path / "protected.exe"
+    build_pe(target, section_names=(".vmp0", ".vmp1", ".vmp2"), entry_section=2)
+
+    report = inspect_pe(target)
+
+    family = report["section_families"][0]
+    assert family["base"] == ".vmp"
+    assert family["packer"] == "VMProtect"
+    assert family["sections"] == [".vmp0", ".vmp1", ".vmp2"]
+    assert family["last_executable"] is True
+    assert report["likely_packed"] is True
+
+
+def test_randomised_section_names_are_flagged_medium_confidence(tmp_path: Path) -> None:
+    target = tmp_path / "template.exe"
+    build_pe(target, section_names=(".aBc0", ".aBc1"), entry_section=1)
+
+    report = inspect_pe(target)
+
+    family = report["section_families"][0]
+    assert family["base"] == ".aBc"
+    assert family["packer"] is None
+    assert report["likely_packed"] is False
+    assert any(hint["kind"] == "section-family" for hint in report["packer_hints"])
+
+
+def test_tls_callbacks_are_parsed_from_the_directory(tmp_path: Path) -> None:
+    target = tmp_path / "tls.exe"
+    second = bytearray(0x100)
+    struct.pack_into("<I", second, 12, 0x00402040)
+    struct.pack_into("<II", second, 0x40, 0x00401234, 0)
+    build_pe(
+        target,
+        payloads=(b"\x90" * 0x200, bytes(second)),
+        tls_callbacks_rva=0x2000,
+    )
+
+    report = inspect_pe(target)
+
+    assert report["tls_callbacks"] == ["0x00401234"]
+
+
+def test_overlay_size_is_measured_past_the_last_section(tmp_path: Path) -> None:
+    target = tmp_path / "overlay.exe"
+    build_pe(target)
+    with target.open("ab") as handle:
+        handle.write(b"OV" * 16)
+
+    assert inspect_pe(target)["overlay_size"] == 32

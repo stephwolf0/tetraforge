@@ -378,5 +378,112 @@ def find_entry(
         plan = dllmain_plan(disassemble, start=start)
         return {"ok": plan.get("ok"), "kind": "dll", "entry": "DllMain", **plan}
     plan = plan_unpack(disassemble, start=start)
+    if not plan.get("ok") and pe_report:
+        protected = vmp_plan(pe_report)
+        if protected["packer"]:
+            return {
+                "ok": True,
+                "kind": "exe",
+                "entry": "OEP (VMProtect)",
+                "strategy": "vmp",
+                "stub_scan": plan,
+                **protected,
+            }
     return {"ok": plan.get("ok"), "kind": "exe", "entry": "OEP", **plan}
+
+
+# ---------------------------------------------------------------------------
+# VMProtect layout plan
+# ---------------------------------------------------------------------------
+
+HARDWARE_BREAKPOINT_SLOTS = 4
+
+
+def _section_end(section: dict[str, Any]) -> int:
+    return section["virtual_address"] + max(section["virtual_size"], section["raw_size"])
+
+
+def vmp_plan(pe_report: dict[str, Any]) -> dict[str, Any]:
+    """Describe the VMProtect layout as addresses, with no guessing.
+
+    VMProtect does not end its stub with ``POPAD``/``JMP``: the original image
+    is decompressed by a loader that resolves imports and then transfers control
+    through computed jumps. A ``POPAD`` scan therefore returns nothing, which is
+    expected rather than a failure. This plan reports the sections and callbacks
+    the analyst needs to set breakpoints on, computed from the PE itself.
+    """
+    families = pe_report.get("section_families") or []
+    vm_families = [
+        family for family in families if (family.get("packer") == "VMProtect")
+    ]
+    sections = pe_report.get("sections") or []
+    image_base = int(str(pe_report.get("image_base") or "0x0"), 16)
+
+    vm_names: set[str] = set()
+    for family in vm_families:
+        vm_names.update(family["sections"])
+
+    code_sections = [
+        section
+        for section in sections
+        if section.get("executable") and section["name"] not in vm_names
+    ]
+    vm_sections = [section for section in sections if section["name"] in vm_names]
+
+    breakpoint_targets = [
+        {
+            "section": section["name"],
+            "address": f"0x{image_base + section['virtual_address']:08X}",
+        }
+        for section in code_sections
+    ][:HARDWARE_BREAKPOINT_SLOTS]
+
+    return {
+        "ok": True,
+        "packer": "VMProtect" if vm_families else None,
+        "vm_sections": [
+            {
+                "name": section["name"],
+                "address": f"0x{image_base + section['virtual_address']:08X}",
+                "end": f"0x{image_base + _section_end(section):08X}",
+                "executable": bool(section.get("executable")),
+                "writable": bool(section.get("writable")),
+                "entropy": section.get("entropy"),
+            }
+            for section in vm_sections
+        ],
+        "original_code_sections": [
+            {
+                "name": section["name"],
+                "address": f"0x{image_base + section['virtual_address']:08X}",
+                "end": f"0x{image_base + _section_end(section):08X}",
+            }
+            for section in code_sections
+        ],
+        "hardware_breakpoints": breakpoint_targets,
+        "tls_callbacks": pe_report.get("tls_callbacks") or [],
+        "interpreter_scan": {
+            "expected": "no POPAD/JMP candidate",
+            "reason": (
+                "VMProtect hands control to the original image from its loader, "
+                "not through a POPAD epilogue"
+            ),
+        },
+        "steps": [
+            "pe_inspect the file first: the last generated section holds the VM code",
+            "breakpoint every TLS callback before the entry point; VM code can run there",
+            "set hardware execute breakpoints on the original code sections listed above",
+            "run, then follow the first stop that is not inside a VM section",
+            "confirm guess-free: olly_lookup_address at the stop names the module and section",
+            "do not trust a POPAD hit inside a VM section; it is VM bytecode, not a stub tail",
+            "after the dump, expect CRC checks against the original sections to fire",
+            "run Scylla on the dump to rebuild the IAT the loader built at runtime",
+        ],
+        "notes": [
+            "VMProtect 3.x rewrites the section base name; a randomised family is still it",
+            "the packer is LZMA level 9 with a 16 MiB dictionary, so entropy near 8 is normal",
+            "the entry point is moved into the generated section, so EP is never the OEP",
+            "debug builds of the protector may fill erased regions with 0xCC",
+        ],
+    }
 

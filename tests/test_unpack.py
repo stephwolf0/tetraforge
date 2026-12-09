@@ -13,6 +13,7 @@ from ollydbg_mcp.unpack import (
     scan_dllmain,
     scan_stub,
     verify_oep,
+    vmp_plan,
 )
 
 
@@ -182,3 +183,85 @@ def test_scan_requires_an_active_eip() -> None:
 
     with pytest.raises(Exception, match="no active EIP"):
         scan_stub(NoEip([]))
+
+
+def vmp_report() -> dict[str, Any]:
+    return {
+        "is_dll": False,
+        "image_base": "0x00400000",
+        "sections": [
+            {
+                "name": ".text",
+                "virtual_address": 0x1000,
+                "virtual_size": 0x800,
+                "raw_size": 0x800,
+                "executable": True,
+                "writable": False,
+                "entropy": 6.1,
+            },
+            {
+                "name": ".vmp0",
+                "virtual_address": 0x2000,
+                "virtual_size": 0x200,
+                "raw_size": 0x200,
+                "executable": False,
+                "writable": False,
+                "entropy": 7.9,
+            },
+            {
+                "name": ".vmp2",
+                "virtual_address": 0x4000,
+                "virtual_size": 0x900,
+                "raw_size": 0x900,
+                "executable": True,
+                "writable": True,
+                "entropy": 7.98,
+            },
+        ],
+        "section_families": [
+            {
+                "base": ".vmp",
+                "packer": "VMProtect",
+                "sections": [".vmp0", ".vmp2"],
+                "indices": [0, 2],
+                "consecutive": False,
+                "last_executable": True,
+            }
+        ],
+        "tls_callbacks": ["0x00401234"],
+    }
+
+
+def test_vmp_plan_separates_vm_sections_from_original_code() -> None:
+    plan = vmp_plan(vmp_report())
+
+    assert plan["ok"] is True
+    assert plan["packer"] == "VMProtect"
+    assert [section["name"] for section in plan["vm_sections"]] == [".vmp0", ".vmp2"]
+    assert [section["name"] for section in plan["original_code_sections"]] == [".text"]
+    assert plan["hardware_breakpoints"][0]["address"] == "0x00401000"
+    assert plan["tls_callbacks"] == ["0x00401234"]
+
+
+def test_vmp_plan_says_a_popad_scan_cannot_work() -> None:
+    plan = vmp_plan(vmp_report())
+
+    assert plan["interpreter_scan"]["expected"] == "no POPAD/JMP candidate"
+    assert any("VM bytecode" in step for step in plan["steps"])
+
+
+def test_vmp_plan_reports_no_packer_for_a_clean_image() -> None:
+    plan = vmp_plan({"image_base": "0x00400000", "sections": [], "section_families": []})
+
+    assert plan["packer"] is None
+    assert plan["vm_sections"] == []
+
+
+def test_find_entry_falls_back_to_the_vmp_plan() -> None:
+    disassembler = FakeDisassembler(stream(("NOP", 1)))
+
+    result = find_entry(vmp_report(), disassembler)
+
+    assert result["ok"] is True
+    assert result["strategy"] == "vmp"
+    assert result["stub_scan"]["ok"] is False

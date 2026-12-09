@@ -17,6 +17,7 @@ from .unpack import (
     scan_dllmain,
     scan_stub,
     verify_oep,
+    vmp_plan,
 )
 
 
@@ -355,12 +356,23 @@ def _register_backend_tools(
     @mcp.tool(
         description=(
             "Branch on the PE characteristics: OEP scan for an executable, DllMain"
-            " discovery for a DLL."
+            " discovery for a DLL. A VMProtect image returns the section and"
+            " breakpoint plan instead of a stub scan that cannot work."
         )
     )
     def olly_find_entry(path: str | None = None, start: str | None = None) -> dict[str, Any]:
         report = inspect_pe(path) if path else None
         return find_entry(report, olly_live(), start)
+
+    @mcp.tool(
+        description=(
+            "Return the VMProtect layout plan for a protected file: generated VM"
+            " sections, original code sections, TLS callbacks and hardware"
+            " breakpoint targets, all computed from the PE header."
+        )
+    )
+    def olly_vmp_plan(path: str) -> dict[str, Any]:
+        return vmp_plan(inspect_pe(path))
 
 
 def build_server(

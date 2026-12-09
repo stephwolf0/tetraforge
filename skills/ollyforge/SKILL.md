@@ -17,6 +17,7 @@ which engine is running.
 |---|---|
 | Is this file packed? | `pe_inspect(path)` |
 | Where does the real code start? | `olly_scan_oep()` then `olly_unpack_plan()` |
+| VMProtect, or the scan found nothing | `olly_vmp_plan(path)` |
 | A DLL, not an exe | `olly_find_dllmain()` or `olly_find_entry(path)` |
 | Decompiled logic | `rev_decompile(address=...)` |
 | "Do all engines agree?" | `rev_diff(address=...)` |
@@ -50,6 +51,38 @@ Rules that keep the result honest:
   lower `start=` or raise `max_instructions`.
 - If the OEP breakpoint never hits, the candidate was a decoy. Resume the scan
   from the jump target.
+
+## VMProtect images
+
+A VMProtect stub has no `POPAD`/`JMP` tail. `olly_scan_oep` returning nothing is
+correct, not a failure to retry harder.
+
+1. `pe_inspect(path)` — look at `section_families` and `tls_callbacks`.
+2. `olly_vmp_plan(path)` — generated VM sections, original code sections, TLS
+   callbacks, and up to four hardware execute breakpoint targets.
+3. Breakpoint every TLS callback. VM code can run before the entry point.
+4. Hardware execute breakpoint on each original code section, then run.
+5. Take the first stop that is not inside a VM section and confirm it with
+   `olly_lookup_address`.
+6. Dump, then rebuild the IAT with Scylla. The loader built it at runtime, so the
+   file's import directory does not describe it.
+7. `olly_find_entry(path)` does steps 1 and 2 and returns `strategy: "vmp"` by
+   itself when the stub scan comes back empty.
+
+Facts that change decisions:
+
+- The protector appends an index to a configurable base name, so `.vmp0` is
+  fixups, `.vmp1` is resources, `.vmp2` is the VM code, and the entry point is
+  rewritten into the last generated section. `entry_section` names the protector,
+  never the original code.
+- The project template also randomises the base to `.` plus three alphanumerics.
+  Treat a generated family of two or more sections, not the literal `.vmp` string,
+  as the evidence.
+- Entropy near 8 is normal: LZMA level 9, 16 MiB dictionary.
+- A `POPAD` decoded inside a VM section is VM bytecode that happens to look like
+  one. Not a stub tail.
+- CRC tables cover the non-writable sections and the loader. Patching anywhere in
+  those ranges fails at runtime after an otherwise good dump.
 
 ## Unpacking a packed DLL
 

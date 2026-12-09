@@ -131,6 +131,84 @@ In a packed DLL the stub's tail jump lands on the startup routine, not on
 `DllMain`. Dump at that handoff the same way, then re-run the scan on the
 unpacked image to confirm the call survived the dump.
 
+## VMProtect
+
+VMProtect 3.x is not a stub packer in the `PUSHAD`/`POPAD` sense. It decompresses
+the original image from a loader, resolves imports at runtime, and transfers
+control through computed jumps, so `olly_scan_oep` finding nothing is the
+correct result rather than a failure.
+
+```text
+pe_inspect("C:\\samples\\protected.exe")
+olly_vmp_plan("C:\\samples\\protected.exe")
+```
+
+### How the section layout is built
+
+The protector appends its index to a single configurable base name
+(`VMCodeSectionName`, `.vmp` by default), so a default project produces
+`.vmp0`, `.vmp1`, `.vmp2` in that order:
+
+| Suffix | Contents | Flags |
+|---|---|---|
+| `.vmp0` | relocated fixups, when not optimised away | read, discardable |
+| `.vmp1` | relocated resources, when not optimised away | read, discardable |
+| `.vmp2` | VM code and loader | read, executable, writable |
+
+An image with only some of those steps skipped produces only the sections it
+needs. The generated section is last and is the one the entry point is rewritten
+to point at, so `entry_section` from `pe_inspect` names the protector, never the
+original code.
+
+The project template also randomises the base name to `.` plus three
+alphanumerics. That is why `pe_inspect` reports a `section-family` hint on the
+shape of the family and not only on the literal `.vmp` string: a family of two or
+more sections sharing a base with consecutive numeric suffixes is generated, and
+that is stronger evidence than any single name.
+
+### What to expect in the report
+
+- `section_families` groups the generated sections by base and names the packer.
+- `tls_callbacks` lists TLS callbacks, which run before the entry point. VM code
+  can execute from a callback, so they are breakpointed before anything else.
+- `overlay_size` measures data past the last section, where a licence blob or a
+  second stage usually lives.
+- Entropy near 8 is normal. The packer is LZMA level 9 with a 16 MiB dictionary,
+  not a weak compressor.
+
+### Reaching the original entry point
+
+```text
+olly_vmp_plan("C:\\samples\\protected.exe")
+olly_find_entry("C:\\samples\\protected.exe")
+```
+
+`olly_find_entry` runs the `POPAD` scan first. When it comes back empty on a
+VMProtect image it returns `strategy: "vmp"` with the same plan, so the caller
+never has to know which packer it is looking at.
+
+The plan lists the original code sections and up to four hardware execute
+breakpoint targets, one per section, computed from the PE header:
+
+1. Breakpoint every TLS callback first.
+2. Set hardware execute breakpoints on the original code sections.
+3. Run, then take the first stop that is not inside a VM section.
+4. `olly_lookup_address` at the stop confirms the module and the section.
+5. Dump, then rebuild the IAT with Scylla. The loader built it at runtime, so the
+   file's import directory does not describe it.
+
+Two traps worth naming:
+
+- A `POPAD` inside a VM section is VM bytecode that happens to decode as
+  `POPAD`. It is not a stub tail, and the scan will not report it as one because
+  it still requires a direct jump after it.
+- The protector writes CRC tables over the non-writable sections and a CRC of
+  the loader. A dumped image that is patched anywhere in those ranges fails the
+  check at runtime. Dump the loaded image and leave the CRC-covered bytes alone.
+
+Protector debug builds fill erased regions with `0xCC` instead of random bytes,
+which is visible in a hex dump as a run of `INT3`.
+
 ## What the automation does not claim
 
 - It does not identify every packer; it reports evidence, not a verdict.

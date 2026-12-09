@@ -9,6 +9,7 @@ whose real code lives inside a compressed stub.
 from __future__ import annotations
 
 import math
+import re
 import struct
 from pathlib import Path
 from typing import Any
@@ -19,6 +20,8 @@ MAX_FILE_BYTES = 512 * 1024 * 1024
 MAX_SECTION_SAMPLE = 1024 * 1024
 MAX_IMPORT_DESCRIPTORS = 512
 MAX_IMPORTS = 4096
+
+SECTION_INDEX = re.compile(r"^(?P<base>.+?)(?P<index>\d{1,2})$")
 
 PACKER_SECTION_MARKERS = {
     "UPX0": "UPX",
@@ -53,6 +56,22 @@ PACKER_SECTION_MARKERS = {
     ".charmve": "charmve",
     "BitArts": "Crunch",
     ".spack": "Simple Pack",
+}
+
+# VMProtect 3.x appends the index to a single configurable base name, so the
+# default project yields .vmp0/.vmp1/.vmp2 in that order: fixups, resources,
+# then the VM code. The template also randomises the base to "." plus three
+# alphanumerics, which defeats name matching entirely.
+VM_FAMILY_BASE = ".vmp"
+VM_RANDOM_BASE = re.compile(r"^\.[0-9A-Za-z]{3}$")
+VM_MAX_CALLBACKS = 64
+
+SECTION_FAMILY_BASES = {
+    ".vmp": "VMProtect",
+    ".nsp": "NsPack",
+    ".MPRESS": "MPRESS",
+    ".enigma": "Enigma",
+    ".pec": "PECompact",
 }
 
 IMPORT_STUB_APIS = {
@@ -105,6 +124,85 @@ def _rva_to_offset(sections: list[dict[str, Any]], rva: int, size: int = 0) -> i
                 return None
             return section["raw_pointer"] + delta
     return None
+
+
+def _section_families(sections: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Group sections that share a base name and a trailing index.
+
+    Packers that emit more than one working section number them from the same
+    base: ``.vmp0``/``.vmp1``/``.vmp2``, ``.nsp0``/``.nsp1``, ``UPX0``/``UPX1``.
+    A family of two or more is stronger evidence than a single name match
+    because the index is generated rather than chosen by a human.
+    """
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for section in sections:
+        match = SECTION_INDEX.match(section["name"])
+        if not match:
+            continue
+        base = match.group("base")
+        index = int(match.group("index"))
+        groups.setdefault(base, []).append({"index": index, "section": section})
+
+    families: list[dict[str, Any]] = []
+    for base, members in groups.items():
+        if len(members) < 2:
+            continue
+        members.sort(key=lambda item: item["index"])
+        indices = [item["index"] for item in members]
+        consecutive = indices == list(range(indices[0], indices[0] + len(indices)))
+        families.append(
+            {
+                "base": base,
+                "packer": SECTION_FAMILY_BASES.get(base),
+                "sections": [item["section"]["name"] for item in members],
+                "indices": indices,
+                "consecutive": consecutive,
+                "last_executable": bool(members[-1]["section"]["executable"]),
+            }
+        )
+    families.sort(key=lambda item: item["indices"][0])
+    return families
+
+
+def _parse_tls(
+    blob: bytes, sections: list[dict[str, Any]], tls_rva: int, image_base: int, is_64: bool
+) -> list[str]:
+    """Return the TLS callback addresses, which run before the entry point.
+
+    VMProtect keeps the TLS directory and relocates it, so a packed image can
+    execute VM code from a callback without the entry point ever running. The
+    callbacks are virtual addresses, not RVAs, so they are rebased here.
+    """
+    if not tls_rva:
+        return []
+    offset = _rva_to_offset(sections, tls_rva, 40)
+    if offset is None or offset + 40 > len(blob):
+        return []
+    if is_64:
+        callbacks_va = struct.unpack_from("<Q", blob, offset + 24)[0]
+        entry_size = 8
+    else:
+        callbacks_va = struct.unpack_from("<I", blob, offset + 12)[0]
+        entry_size = 4
+
+    callbacks_rva = callbacks_va - image_base if callbacks_va >= image_base else callbacks_va
+    callbacks_offset = _rva_to_offset(sections, callbacks_rva, entry_size)
+    if callbacks_offset is None:
+        return []
+
+    callbacks: list[str] = []
+    for slot in range(VM_MAX_CALLBACKS):
+        position = callbacks_offset + slot * entry_size
+        if position + entry_size > len(blob):
+            break
+        if is_64:
+            (value,) = struct.unpack_from("<Q", blob, position)
+        else:
+            (value,) = struct.unpack_from("<I", blob, position)
+        if value == 0:
+            break
+        callbacks.append(f"0x{value:016X}" if is_64 else f"0x{value:08X}")
+    return callbacks
 
 
 def _parse_imports(
@@ -194,8 +292,11 @@ def inspect_pe(path: str | Path) -> dict[str, Any]:
     (dll_characteristics,) = struct.unpack_from("<H", blob, optional_offset + 70)
     directories_offset = optional_offset + (96 if not is_64 else 112)
     import_rva = 0
+    tls_rva = 0
     if directories_offset + 16 <= len(blob) and optional_offset + optional_size <= len(blob):
         (import_rva,) = struct.unpack_from("<I", blob, directories_offset + 8)
+        if directories_offset + 9 * 8 <= len(blob):
+            (tls_rva,) = struct.unpack_from("<I", blob, directories_offset + 9 * 8)
 
     sections: list[dict[str, Any]] = []
     section_table = optional_offset + optional_size
@@ -231,6 +332,13 @@ def inspect_pe(path: str | Path) -> dict[str, Any]:
     imports = _parse_imports(blob, sections, import_rva)
     imported_names = {name for entry in imports for name in entry["functions"]}
     total_imports = sum(len(entry["functions"]) for entry in imports)
+    families = _section_families(sections)
+    tls_callbacks = _parse_tls(blob, sections, tls_rva, image_base, is_64)
+
+    last_raw = 0
+    for section in sections:
+        last_raw = max(last_raw, section["raw_pointer"] + section["raw_size"])
+    overlay_size = max(0, len(blob) - last_raw)
 
     entry_section = None
     for section in sections:
@@ -250,6 +358,43 @@ def inspect_pe(path: str | Path) -> dict[str, Any]:
                     "confidence": "high",
                 }
             )
+
+    for family in families:
+        if family["packer"]:
+            hints.append(
+                {
+                    "kind": "section-family",
+                    "detail": (
+                        f"{family['base']} family {family['sections']} is a "
+                        f"{family['packer']} layout"
+                    ),
+                    "confidence": "high",
+                }
+            )
+            continue
+        if VM_RANDOM_BASE.match(family["base"]) and len(family["sections"]) >= 2:
+            hints.append(
+                {
+                    "kind": "section-family",
+                    "detail": (
+                        f"{family['base']} family {family['sections']} uses randomised "
+                        "section names, which is the VMProtect default template"
+                    ),
+                    "confidence": "medium",
+                }
+            )
+
+    if tls_callbacks:
+        hints.append(
+            {
+                "kind": "tls-callbacks",
+                "detail": (
+                    f"{len(tls_callbacks)} TLS callback(s) run before the entry point: "
+                    f"{tls_callbacks[:4]}"
+                ),
+                "confidence": "medium",
+            }
+        )
 
     if total_imports and total_imports <= 8 and imported_names <= IMPORT_STUB_APIS:
         hints.append(
@@ -330,6 +475,9 @@ def inspect_pe(path: str | Path) -> dict[str, Any]:
         else f"0x{image_base + entry_rva:016X}",
         "entry_section": entry_section["name"] if entry_section else None,
         "sections": sections,
+        "section_families": families,
+        "tls_callbacks": tls_callbacks,
+        "overlay_size": overlay_size,
         "imports": imports,
         "import_count": total_imports,
         "high_entropy_sections": high_entropy_sections,

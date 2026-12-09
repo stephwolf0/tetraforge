@@ -127,6 +127,20 @@ direct call preceded by a pushed `1` inside the startup window is the candidate.
 Register-indirect calls are reported as unresolved instead of being given a
 made-up target.
 
+### VMProtect
+
+VMProtect does not end its stub with `POPAD`/`JMP`, so the OEP scan is expected
+to find nothing. `olly_vmp_plan(path)` reports what the PE header actually says:
+
+- the generated `.vmp0`/`.vmp1`/`.vmp2` family, or the randomised base the
+  template also uses
+- the original code sections, with up to four hardware execute breakpoint targets
+- TLS callbacks, which run before the entry point and can execute VM code
+- overlay size and the reason a `POPAD` hit inside a VM section is not trustworthy
+
+`olly_find_entry(path)` returns `strategy: "vmp"` automatically when the stub
+scan comes back empty on a protected image.
+
 ## PE inspection
 
 `pe_inspect` parses the image directly, with no debugger and no signature
@@ -159,6 +173,7 @@ The server exposes 53 tools. The ones that matter day to day:
 | `olly_scan_oep` | bounded `POPAD` + `JMP` scan from the current EIP |
 | `olly_unpack_plan` | OEP candidates plus the dump procedure |
 | `olly_find_dllmain` | loader-startup scan for the `DllMain` call |
+| `olly_vmp_plan` | VMProtect sections, TLS callbacks and breakpoint targets |
 | `olly_run_to_oep` | breakpoint and run to a candidate, `confirm=true` required |
 | `olly_snapshot` | status, registers, EIP, stack and nearby disassembly |
 

@@ -22,6 +22,7 @@ from .unpack import (
     scan_dllmain,
     scan_stub,
     verify_oep,
+    vmp_plan,
 )
 
 __all__ = [
@@ -45,4 +46,5 @@ __all__ = [
     "scan_dllmain",
     "scan_stub",
     "verify_oep",
+    "vmp_plan",
 ]
