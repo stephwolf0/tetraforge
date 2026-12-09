@@ -9,7 +9,7 @@ description = "One bench for OllyDbg, IDA, Ghidra and REA: unpack, find the entr
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "geocausa" }]
+authors = [{ name = "stephwolf0", email = "337775284+stephwolf0@users.noreply.github.com" }]
 keywords = [
   "ollydbg",
   "ida",

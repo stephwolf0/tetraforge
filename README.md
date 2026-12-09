@@ -1,15 +1,19 @@
-<img src="docs/icon-256.png" width="116" align="right" alt="TetraForge">
+<p align="center">
+  <img src="docs/icon-256.png" width="168" alt="TetraForge">
+</p>
 
-# TetraForge
+<h1 align="center">TetraForge</h1>
 
-**Unpack it. Find the entry. Compare every engine.**
+<p align="center"><strong>Unpack it. Find the entry. Compare every engine.</strong></p>
 
-One bench for **OllyDbg 1.10**, **IDA Pro**, **Ghidra** and **REA**: live
-debugging, static decompilation and packer analysis behind a single MCP surface.
+<p align="center">One bench for <strong>OllyDbg 1.10</strong>, <strong>IDA Pro</strong>, <strong>Ghidra</strong> and <strong>REA</strong><br>
+live debugging, static decompilation and packer analysis behind a single MCP surface.</p>
 
-[![PyPI](https://img.shields.io/pypi/v/tetraforge.svg)](https://pypi.org/project/tetraforge/)
-[![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+<p align="center">
+  <a href="https://pypi.org/project/tetraforge/"><img src="https://img.shields.io/pypi/v/tetraforge.svg" alt="PyPI"></a>
+  <img src="https://img.shields.io/badge/python-3.10%2B-blue.svg" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT">
+</p>
 
 TetraForge is one MCP server that puts a live OllyDbg 1.10 session, IDA Pro,
 Ghidra and a REA analysis engine on the same bench. Ask for a function once and
