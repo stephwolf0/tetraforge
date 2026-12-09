@@ -7,7 +7,6 @@
 One bench for **OllyDbg 1.10**, **IDA Pro**, **Ghidra** and **REA**: live
 debugging, static decompilation and packer analysis behind a single MCP surface.
 
-[![CI](https://github.com/stephwolf0/ollydbg-mcp/actions/workflows/python.yml/badge.svg)](https://github.com/stephwolf0/ollydbg-mcp/actions/workflows/python.yml)
 [![PyPI](https://img.shields.io/pypi/v/tetraforge.svg)](https://pypi.org/project/tetraforge/)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
