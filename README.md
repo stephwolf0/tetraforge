@@ -1,6 +1,16 @@
+<img src="docs/icon-256.png" width="116" align="right" alt="TetraForge">
+
 # TetraForge
 
 **Unpack it. Find the entry. Compare every engine.**
+
+One bench for **OllyDbg 1.10**, **IDA Pro**, **Ghidra** and **REA**: live
+debugging, static decompilation and packer analysis behind a single MCP surface.
+
+[![CI](https://github.com/stephwolf0/ollydbg-mcp/actions/workflows/python.yml/badge.svg)](https://github.com/stephwolf0/ollydbg-mcp/actions/workflows/python.yml)
+[![PyPI](https://img.shields.io/pypi/v/tetraforge.svg)](https://pypi.org/project/tetraforge/)
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 TetraForge is one MCP server that puts a live OllyDbg 1.10 session, IDA Pro,
 Ghidra and a REA analysis engine on the same bench. Ask for a function once and
@@ -15,7 +25,7 @@ manual scroll through a `POPAD` hunt.
 - **PE inspection** with sections, entropy, imports and packer heuristics
 - **Cross-engine correlation** so one address is decompiled by every backend
 
-Current release: **0.3.0** · Native plugin: **2.8** · Bridge protocol: **2**
+Current release: **0.4.0** · Native plugin: **2.8** · Bridge protocol: **2**
 
 The repository is source-first. Compiled DLLs, SDK files, caches, samples and
 machine-specific paths are intentionally excluded.
