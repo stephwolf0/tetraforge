@@ -48,8 +48,8 @@ ollyforge-smoke = "ollydbg_mcp.smoke:main"
 ollydbg-smoke = "ollydbg_mcp.smoke:main"
 
 [project.urls]
-Homepage = "https://github.com/geocausa/ollydbg-mcp"
-Issues = "https://github.com/geocausa/ollydbg-mcp/issues"
+Homepage = "https://github.com/stephwolf0/tetraforge"
+Issues = "https://github.com/stephwolf0/tetraforge/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["ollydbg_mcp"]
