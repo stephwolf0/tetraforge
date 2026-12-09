@@ -3,13 +3,14 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-name = "ollydbg-mcp"
-version = "0.2.0"
-description = "A hardened MCP bridge for OllyDbg 1.10"
+name = "ollyforge"
+version = "0.3.0"
+description = "One bench for OllyDbg, IDA, Ghidra and REA: unpack, find the entry point, correlate every engine"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "geocausa" }]
+keywords = ["ollydbg", "reverse-engineering", "unpacking", "ida", "ghidra", "mcp", "dllmain"]
 dependencies = [
   "mcp>=1.28.1,<2",
 ]
@@ -19,6 +20,7 @@ classifiers = [
   "License :: OSI Approved :: MIT License",
   "Operating System :: Microsoft :: Windows",
   "Programming Language :: Python :: 3",
+  "Topic :: Security",
   "Topic :: Software Development :: Debuggers",
 ]
 
@@ -29,8 +31,14 @@ dev = [
 ]
 
 [project.scripts]
+ollyforge = "ollydbg_mcp.server:main"
 ollydbg-mcp = "ollydbg_mcp.server:main"
+ollyforge-smoke = "ollydbg_mcp.smoke:main"
 ollydbg-smoke = "ollydbg_mcp.smoke:main"
+
+[project.urls]
+Homepage = "https://github.com/geocausa/ollydbg-mcp"
+Issues = "https://github.com/geocausa/ollydbg-mcp/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["ollydbg_mcp"]
