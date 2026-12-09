@@ -1,8 +1,8 @@
-# OllyForge
+# TetraForge
 
 **Unpack it. Find the entry. Compare every engine.**
 
-OllyForge is one MCP server that puts a live OllyDbg 1.10 session, IDA Pro,
+TetraForge is one MCP server that puts a live OllyDbg 1.10 session, IDA Pro,
 Ghidra and a REA analysis engine on the same bench. Ask for a function once and
 get the debugger's view, the decompiler's view and a second opinion side by
 side. Unpack executables and DLLs with a bounded stub scanner instead of a
@@ -25,7 +25,7 @@ machine-specific paths are intentionally excluded.
 Unpacking a packed binary is a known procedure: identify the packer, land on the
 entry point, walk the stub, find the `POPAD`/`JMP` tail, breakpoint the jump
 target, dump, rebuild the imports. Every tutorial describes it and every analyst
-does it by hand. OllyForge automates the mechanical half and hands the rest to
+does it by hand. TetraForge automates the mechanical half and hands the rest to
 the tools that already do it well.
 
 The bridge does not replace IDA, Ghidra or REA. It reasons over all of them at
@@ -39,7 +39,7 @@ MCP client
     |
     | stdio / streamable HTTP / SSE
     v
-OllyForge MCP server
+TetraForge MCP server
     |
     +-- named pipe  \\.\pipe\OllyBridge110  ->  OllyDbg 1.10 plugin -> debugger APIs
     +-- HTTP MCP    http://127.0.0.1:13337  ->  ida-pro-mcp        -> IDA Pro
@@ -63,7 +63,7 @@ python -m pip install -e .
 Run the server:
 
 ```powershell
-ollyforge --transport stdio
+tetraforge --transport stdio
 ```
 
 The older entry points still work:
@@ -75,7 +75,7 @@ python .\server.py --transport stdio
 
 ## Backends
 
-OllyForge starts with every adapter enabled and degrades gracefully. Nothing is
+TetraForge starts with every adapter enabled and degrades gracefully. Nothing is
 required except the one you actually use.
 
 | Backend | Transport | Default endpoint | What it adds |
@@ -271,7 +271,7 @@ installation.
 
 ## Agent skill
 
-`skills/ollyforge/SKILL.md` packages the whole bench for an agent: how to stand
+`skills/tetraforge/SKILL.md` packages the whole bench for an agent: how to stand
 up OllyDbg with the native plugin, IDA MCP and Ghidra MCP, how to route through
 REA, then identify, unpack, find the entry point, correlate and report. Drop it
 into a skills directory and the agent picks the right tool instead of guessing.

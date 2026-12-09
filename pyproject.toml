@@ -3,14 +3,23 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-name = "ollyforge"
-version = "0.3.0"
+name = "tetraforge"
+version = "0.4.0"
 description = "One bench for OllyDbg, IDA, Ghidra and REA: unpack, find the entry point, correlate every engine"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "geocausa" }]
-keywords = ["ollydbg", "reverse-engineering", "unpacking", "ida", "ghidra", "mcp", "dllmain"]
+keywords = [
+  "ollydbg",
+  "ida",
+  "ghidra",
+  "rea",
+  "reverse-engineering",
+  "unpacking",
+  "dllmain",
+  "mcp",
+]
 dependencies = [
   "mcp>=1.28.1,<2",
 ]
@@ -31,8 +40,10 @@ dev = [
 ]
 
 [project.scripts]
+tetraforge = "ollydbg_mcp.server:main"
 ollyforge = "ollydbg_mcp.server:main"
 ollydbg-mcp = "ollydbg_mcp.server:main"
+tetraforge-smoke = "ollydbg_mcp.smoke:main"
 ollyforge-smoke = "ollydbg_mcp.smoke:main"
 ollydbg-smoke = "ollydbg_mcp.smoke:main"
 

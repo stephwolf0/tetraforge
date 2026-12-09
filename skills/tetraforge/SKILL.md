@@ -1,9 +1,9 @@
 ---
-name: ollyforge
-description: One bench for OllyDbg, IDA, Ghidra and REA through the ollydbg-mcp / OllyForge MCP server. Use when a task needs live OllyDbg 1.10 debugging, an original entry point (OEP) for a packed executable, DllMain discovery inside a packed DLL, VMProtect layout analysis, static packer identification from a PE image, or one function decompiled by IDA, Ghidra and REA side by side.
+name: tetraforge
+description: One bench for OllyDbg, IDA, Ghidra and REA through the ollydbg-mcp / TetraForge MCP server. Use when a task needs live OllyDbg 1.10 debugging, an original entry point (OEP) for a packed executable, DllMain discovery inside a packed DLL, VMProtect layout analysis, static packer identification from a PE image, or one function decompiled by IDA, Ghidra and REA side by side.
 ---
 
-# OllyForge — OllyDbg + IDA + Ghidra + REA on one bench
+# TetraForge — OllyDbg + IDA + Ghidra + REA on one bench
 
 **Unpack it. Find the entry. Compare every engine.**
 
@@ -13,8 +13,8 @@ at all. This skill covers how to stand each engine up, how to drive them through
 one tool surface, and how to unpack an executable or a DLL and find the entry
 point.
 
-- Server: the `ollyforge` package in the `ollydbg-mcp` repository
-- Console scripts: `ollyforge`, `ollydbg-mcp`
+- Server: the `TetraForge` package in the `ollydbg-mcp` repository
+- Console scripts: `TetraForge`, `ollydbg-mcp`
 - Python import package: `ollydbg_mcp`
 
 ## Pick the entry point first
@@ -50,14 +50,14 @@ python -m pip install -e .
 Or install the wheel directly:
 
 ```powershell
-python -m pip install .\dist\ollyforge-0.3.0-py3-none-any.whl
+python -m pip install .\dist\TetraForge-0.3.0-py3-none-any.whl
 ```
 
 Run it:
 
 ```powershell
-ollyforge --transport stdio
-ollyforge --transport stdio --backends olly,ida
+TetraForge --transport stdio
+TetraForge --transport stdio --backends olly,ida
 ```
 
 `--backends` narrows the session. Without it every adapter is enabled and
@@ -80,8 +80,8 @@ Client config for an MCP client that takes a command:
 ```json
 {
   "mcpServers": {
-    "ollyforge": {
-      "command": "ollyforge",
+    "TetraForge": {
+      "command": "TetraForge",
       "args": ["--transport", "stdio"]
     }
   }
