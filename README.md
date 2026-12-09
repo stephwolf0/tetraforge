@@ -271,9 +271,10 @@ installation.
 
 ## Agent skill
 
-`skills/ollyforge/SKILL.md` packages the workflow for an agent: identify, unpack,
-find the entry point, correlate, report. Drop it into a skills directory and the
-agent picks the right tool instead of guessing.
+`skills/ollyforge/SKILL.md` packages the whole bench for an agent: how to stand
+up OllyDbg with the native plugin, IDA MCP and Ghidra MCP, how to route through
+REA, then identify, unpack, find the entry point, correlate and report. Drop it
+into a skills directory and the agent picks the right tool instead of guessing.
 
 ## License
 
