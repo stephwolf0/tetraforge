@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import argparse
+import errno
+import os
+import sys
 from typing import Any, Literal
 
 from mcp.server.fastmcp import FastMCP
@@ -413,15 +416,129 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+_TRANSPORT_ERRNOS = frozenset({errno.EPIPE, errno.EINVAL, errno.ECONNRESET})
+
+
+def _raised_by_stdio_transport(exc: BaseException) -> bool:
+    """True when the exception was thrown inside the MCP stdio transport."""
+    tb = exc.__traceback__
+    while tb is not None:
+        filename = tb.tb_frame.f_code.co_filename.replace("\\", "/")
+        if filename.endswith("mcp/server/stdio.py"):
+            return True
+        tb = tb.tb_next
+    return False
+
+
+def _is_transport_teardown(exc: BaseException) -> bool:
+    """True when a failure is the peer closing the pipe, not a server fault.
+
+    The stdio writer raises when the client goes away mid-write: anyio reports
+    BrokenResourceError, a raw pipe write reports OSError with EPIPE, and
+    Windows reports EINVAL for a write to a pipe whose read end is gone. anyio
+    wraps those in an ExceptionGroup, which escapes FastMCP.run and exits the
+    process with status 1 — the host then reports the server as crashed and
+    marks it failed for the rest of the session. A disconnect is not a crash,
+    so it exits 0 instead. OSErrors count only when the traceback shows the
+    stdio transport, so a real failure keeps its traceback and status 1.
+    """
+    from anyio import BrokenResourceError, ClosedResourceError
+
+    if isinstance(exc, (BrokenResourceError, ClosedResourceError)):
+        return True
+    if isinstance(exc, OSError) and exc.errno in _TRANSPORT_ERRNOS:
+        return _raised_by_stdio_transport(exc)
+    children = getattr(exc, "exceptions", None)
+    if children is not None:
+        return all(_is_transport_teardown(child) for child in children)
+    return False
+
+
+def _serve_stdio(mcp: FastMCP) -> None:
+    """Serve stdio and guarantee the process ends when the pipe does.
+
+    FastMCP.run does not own the end of the transport: it hands the write
+    stream to Server.run and leaves the stdio task group joining its writer.
+    anyio memory streams are reference counted across clones, so a request that
+    is still in flight when stdin hits EOF can leave that writer parked on a
+    send side that still has a live clone. The task group then joins forever:
+    the client closes the pipe, the process stays alive, and the client reports
+    a hung or killed server.
+
+    A stdio server's lifetime is exactly the pipe's, so the transport runs on a
+    worker thread and the main thread exits as soon as the session ends. The
+    worker gets a short grace period to flush the last response first.
+    """
+    import threading
+
+    import anyio
+    from mcp.server.stdio import stdio_server
+
+    server = mcp._mcp_server
+    finished = threading.Event()
+    failure: list[BaseException] = []
+
+    async def serve() -> None:
+        async with stdio_server() as (read_stream, write_stream):
+            try:
+                await server.run(
+                    read_stream,
+                    write_stream,
+                    server.create_initialization_options(),
+                )
+            finally:
+                # Signal before leaving the transport context: exiting it joins
+                # the writer task, which is the call that can block forever.
+                finished.set()
+                with anyio.CancelScope(shield=True):
+                    await write_stream.aclose()
+                    await read_stream.aclose()
+
+    def worker() -> None:
+        try:
+            anyio.run(serve)
+        except BaseException as exc:
+            failure.append(exc)
+        finally:
+            finished.set()
+
+    thread = threading.Thread(target=worker, name="mcp-stdio", daemon=True)
+    thread.start()
+    finished.wait()
+    thread.join(0.5)
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.flush()
+        except (OSError, ValueError):
+            # the transport owns and may already have closed the wrapper
+            pass
+
+    if failure and not _is_transport_teardown(failure[0]):
+        raise failure[0]
+    # The stdin reader can still be parked in a worker thread that the closed
+    # pipe will never wake. A normal interpreter shutdown joins those threads
+    # and hangs, so the stdio process ends here instead.
+    os._exit(0)
+
+
 def main() -> None:
     args = parse_args()
     positive(args.timeout, "timeout", 300)
     if args.backends:
-        import os
-
         os.environ["OLLYDBG_MCP_BACKENDS"] = args.backends
     client = OllyBridgeClient(pipe_name=args.pipe_name, timeout_seconds=args.timeout)
-    build_server(client).run(args.transport)
+    server = build_server(client)
+    try:
+        if args.transport == "stdio":
+            _serve_stdio(server)
+        else:
+            server.run(args.transport)
+    except KeyboardInterrupt:
+        raise
+    except BaseException as exc:
+        if not _is_transport_teardown(exc):
+            raise
+        sys.exit(0)
 
 
 if __name__ == "__main__":
