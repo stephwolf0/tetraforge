@@ -154,7 +154,7 @@ function commandDoctor() {
   console.log("");
   if (!server) {
     console.log("install the server:");
-    console.log("  curl.exe -L -o tetraforge.whl " + REPO + "/releases/latest/download/tetraforge-0.4.1-py3-none-any.whl");
+    console.log("  curl.exe -L -o tetraforge.whl " + REPO + "/releases/latest/download/tetraforge-0.4.2-py3-none-any.whl");
     console.log("  python -m pip install tetraforge.whl");
   }
   return 0;

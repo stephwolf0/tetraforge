@@ -37,7 +37,7 @@ back from every engine at once.
 Python 3.10+ on Windows. The wheel is attached to every release:
 
 ```powershell
-curl.exe -L -o tetraforge.whl https://github.com/stephwolf0/tetraforge/releases/latest/download/tetraforge-0.4.1-py3-none-any.whl
+curl.exe -L -o tetraforge.whl https://github.com/stephwolf0/tetraforge/releases/latest/download/tetraforge-0.4.2-py3-none-any.whl
 python -m pip install tetraforge.whl
 tetraforge --transport stdio
 ```
@@ -77,7 +77,7 @@ That is the whole setup for static work. `pe_inspect`, `pe_unpack_plan`,
 backends are optional and each one degrades independently.
 
 
-Current release: **0.4.1** · Native plugin: **2.8** · Bridge protocol: **2**
+Current release: **0.4.2** · Native plugin: **2.8** · Bridge protocol: **2**
 
 The repository is source-first. Compiled DLLs, SDK files, caches, samples and
 machine-specific paths are intentionally excluded.

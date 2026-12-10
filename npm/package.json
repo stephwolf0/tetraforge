@@ -1,6 +1,6 @@
 {
   "name": "tetraforge",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Agent skill and MCP config installer for TetraForge: reverse engineering with OllyDbg, IDA, Ghidra and REA, plus OEP and DllMain discovery for packed binaries.",
   "bin": {
     "tetraforge": "bin/cli.js"
